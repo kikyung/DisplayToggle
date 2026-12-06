@@ -2,6 +2,12 @@
 
 Turn external displays off and back on from the macOS menu bar without unplugging cables. DisplayToggle keeps displays it turned off in the menu and tries to preserve the resolution, refresh rate, and arrangement of the other displays.
 
+## Download
+
+Download the latest `DisplayToggle-<version>.dmg` from [Releases](https://github.com/kikyung/DisplayToggle/releases). It is a Universal build that runs on Apple Silicon and Intel Macs. Open the DMG and drag **DisplayToggle** to **Applications**.
+
+The app is not notarized yet, so macOS may block the first launch. Right-click the app and choose **Open**, or run `xattr -cr /Applications/DisplayToggle.app`.
+
 ## Install from source
 
 Requires macOS 13 or later and a Swift toolchain from Xcode or the Xcode Command Line Tools.
@@ -60,3 +66,12 @@ See the [security policy](SECURITY.md) for vulnerability reporting and the [MIT 
 ## Support
 
 If DisplayToggle is useful to you, you can [buy me a coffee](https://buymeacoffee.com/kikyung).
+
+## Release
+
+```sh
+./release.sh 0.1.2          # builds dist/DisplayToggle-0.1.2.dmg locally
+git tag v0.1.2 && git push origin v0.1.2   # GitHub Actions builds and publishes the DMG
+```
+
+Set `SIGN_IDENTITY` (Developer ID Application) and `NOTARY_PROFILE` (`xcrun notarytool store-credentials` profile) to sign and notarize the DMG. Without them the build is signed ad hoc.

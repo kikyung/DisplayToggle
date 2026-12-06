@@ -1,11 +1,17 @@
 #!/bin/bash
-# DisplayToggle.app 번들을 만든다. 사용법: ./build.sh
+# DisplayToggle.app 번들(arm64 + x86_64 Universal)을 만든다. 사용법: ./build.sh
+# 환경변수: VERSION(기본 0.1.1), BUILD_NUMBER(기본 2), SIGN_IDENTITY(기본 "-" = ad-hoc)
 set -euo pipefail
 cd "$(dirname "$0")"
 
+VERSION="${VERSION:-0.1.1}"
+BUILD_NUMBER="${BUILD_NUMBER:-2}"
+SIGN_IDENTITY="${SIGN_IDENTITY:--}"
+
 APP="DisplayToggle.app"
-swift build -c release
-BIN="$(swift build -c release --show-bin-path)/DisplayToggle"
+ARCHS=(--arch arm64 --arch x86_64)
+swift build -c release "${ARCHS[@]}"
+BIN="$(swift build -c release "${ARCHS[@]}" --show-bin-path)/DisplayToggle"
 
 ICON_DIR="$(mktemp -d)"
 trap 'rm -rf "$ICON_DIR"' EXIT
@@ -41,13 +47,17 @@ $(for d in Resources/*.lproj; do echo "        <string>$(basename "$d" .lproj)</
     <key>CFBundleIdentifier</key><string>com.displaytoggle.app</string>
     <key>CFBundleExecutable</key><string>DisplayToggle</string>
     <key>CFBundlePackageType</key><string>APPL</string>
-    <key>CFBundleShortVersionString</key><string>0.1.1</string>
-    <key>CFBundleVersion</key><string>2</string>
+    <key>CFBundleShortVersionString</key><string>${VERSION}</string>
+    <key>CFBundleVersion</key><string>${BUILD_NUMBER}</string>
     <key>LSMinimumSystemVersion</key><string>13.0</string>
     <key>LSUIElement</key><true/>
 </dict>
 </plist>
 PLIST
 
-codesign --force --sign - "$APP"
+if [ "$SIGN_IDENTITY" = "-" ]; then
+    codesign --force --sign - "$APP"
+else
+    codesign --force --options runtime --timestamp --sign "$SIGN_IDENTITY" "$APP"
+fi
 echo "만든 파일: $APP"
