@@ -15,6 +15,10 @@ if [ -z "$VERSION" ]; then
     exit 1
 fi
 VERSION="${VERSION#v}"
+if ! [[ "$VERSION" =~ ^[0-9]+\.[0-9]+\.[0-9]+$ ]]; then
+    echo "버전 형식 오류: '$VERSION' (예: 0.1.2)" >&2
+    exit 1
+fi
 export VERSION
 export SIGN_IDENTITY="${SIGN_IDENTITY:--}"
 
