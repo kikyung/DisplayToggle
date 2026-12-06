@@ -22,3 +22,6 @@ docs/superpowers/
 
 # macOS
 .DS_Store
+
+# Release output
+dist/

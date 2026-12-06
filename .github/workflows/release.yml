@@ -1,0 +1,66 @@
+name: Release
+
+on:
+  push:
+    tags: ['v*']
+  workflow_dispatch:
+    inputs:
+      version:
+        description: 'DMG 버전 (예: 0.1.2). 수동 실행은 Release를 만들지 않고 아티팩트만 올린다.'
+        required: true
+
+permissions:
+  contents: write
+
+jobs:
+  dmg:
+    runs-on: macos-15
+    steps:
+      - uses: actions/checkout@v7
+
+      - name: Test
+        run: swift test
+
+      - name: Resolve version
+        id: v
+        env:
+          EVENT: ${{ github.event_name }}
+          INPUT_VERSION: ${{ inputs.version }}
+        run: |
+          if [ "$EVENT" = "push" ]; then
+            VERSION="${GITHUB_REF_NAME#v}"
+          else
+            VERSION="$INPUT_VERSION"
+          fi
+          if ! [[ "$VERSION" =~ ^[0-9]+\.[0-9]+\.[0-9]+$ ]]; then
+            echo "잘못된 버전: $VERSION" >&2
+            exit 1
+          fi
+          echo "version=$VERSION" >> "$GITHUB_OUTPUT"
+
+      - name: Build Universal DMG
+        env:
+          RUN_NUMBER: ${{ github.run_number }}
+          VERSION: ${{ steps.v.outputs.version }}
+        # 로컬 빌드의 CFBundleVersion(2)보다 항상 크도록 오프셋을 더한다.
+        run: BUILD_NUMBER=$((RUN_NUMBER + 100)) ./release.sh "$VERSION"
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: DisplayToggle-${{ steps.v.outputs.version }}
+          path: dist/*
+
+      - name: Publish GitHub Release
+        if: github.event_name == 'push'
+        env:
+          GH_TOKEN: ${{ github.token }}
+          VERSION: ${{ steps.v.outputs.version }}
+        run: |
+          # 재실행 시 이미 만들어진 Release가 있으면 파일만 덮어쓴다.
+          if gh release view "$GITHUB_REF_NAME" >/dev/null 2>&1; then
+            gh release upload "$GITHUB_REF_NAME" dist/* --clobber
+          else
+            gh release create "$GITHUB_REF_NAME" dist/* \
+              --title "DisplayToggle $VERSION" \
+              --generate-notes
+          fi
