@@ -40,7 +40,19 @@ hdiutil create -volname "DisplayToggle" -srcfolder "$STAGE" -ov -format UDZO "$D
 if [ "$SIGN_IDENTITY" != "-" ]; then
     codesign --force --timestamp --sign "$SIGN_IDENTITY" "$DMG"
     if [ -n "${NOTARY_PROFILE:-}" ]; then
-        xcrun notarytool submit "$DMG" --keychain-profile "$NOTARY_PROFILE" --wait
+        # notarytool은 Invalid여도 0으로 끝날 수 있어 상태를 직접 확인한다.
+        RESULT="$STAGE/notary.plist"
+        xcrun notarytool submit "$DMG" --keychain-profile "$NOTARY_PROFILE" --wait \
+            --output-format plist > "$RESULT" || true
+        STATUS="$(/usr/libexec/PlistBuddy -c "Print :status" "$RESULT" 2>/dev/null || echo unknown)"
+        if [ "$STATUS" != "Accepted" ]; then
+            echo "공증 실패: 상태 $STATUS" >&2
+            SUBMISSION_ID="$(/usr/libexec/PlistBuddy -c "Print :id" "$RESULT" 2>/dev/null || true)"
+            if [ -n "$SUBMISSION_ID" ]; then
+                xcrun notarytool log "$SUBMISSION_ID" --keychain-profile "$NOTARY_PROFILE" >&2 || true
+            fi
+            exit 1
+        fi
         xcrun stapler staple "$DMG"
     else
         echo "경고: NOTARY_PROFILE이 없어 공증을 건너뜁니다." >&2

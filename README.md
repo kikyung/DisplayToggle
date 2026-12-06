@@ -6,7 +6,11 @@ Turn external displays off and back on from the macOS menu bar without unpluggin
 
 Download the latest `DisplayToggle-<version>.dmg` from [Releases](https://github.com/kikyung/DisplayToggle/releases). It is a Universal build that runs on Apple Silicon and Intel Macs. Open the DMG and drag **DisplayToggle** to **Applications**.
 
-The app is not notarized yet, so macOS may block the first launch. Right-click the app and choose **Open**, or run `xattr -cr /Applications/DisplayToggle.app`.
+The app is not notarized yet, so macOS blocks the first launch. After the warning appears, open **System Settings → Privacy & Security**, scroll down, and click **Open Anyway** next to the DisplayToggle message. On macOS 14 or earlier you can instead right-click the app and choose **Open**. You can also remove the quarantine flag in Terminal:
+
+```sh
+xattr -dr com.apple.quarantine /Applications/DisplayToggle.app
+```
 
 ## Install from source
 

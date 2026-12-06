@@ -40,9 +40,10 @@ jobs:
 
       - name: Build Universal DMG
         env:
-          BUILD_NUMBER: ${{ github.run_number }}
+          RUN_NUMBER: ${{ github.run_number }}
           VERSION: ${{ steps.v.outputs.version }}
-        run: ./release.sh "$VERSION"
+        # 로컬 빌드의 CFBundleVersion(2)보다 항상 크도록 오프셋을 더한다.
+        run: BUILD_NUMBER=$((RUN_NUMBER + 100)) ./release.sh "$VERSION"
 
       - uses: actions/upload-artifact@v4
         with:
@@ -55,6 +56,11 @@ jobs:
           GH_TOKEN: ${{ github.token }}
           VERSION: ${{ steps.v.outputs.version }}
         run: |
-          gh release create "$GITHUB_REF_NAME" dist/* \
-            --title "DisplayToggle $VERSION" \
-            --generate-notes
+          # 재실행 시 이미 만들어진 Release가 있으면 파일만 덮어쓴다.
+          if gh release view "$GITHUB_REF_NAME" >/dev/null 2>&1; then
+            gh release upload "$GITHUB_REF_NAME" dist/* --clobber
+          else
+            gh release create "$GITHUB_REF_NAME" dist/* \
+              --title "DisplayToggle $VERSION" \
+              --generate-notes
+          fi
